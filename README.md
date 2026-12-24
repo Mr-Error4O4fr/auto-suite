@@ -33,7 +33,7 @@ its own loader.
 
 | Loader | Jar of this mod | Also needed |
 | --- | --- | --- |
-| [Fabric](https://fabricmc.net/use/installer/) | `mrerro4o4s-auto-suite-<version>.jar` | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.13.13 or newer |
+| [Fabric](https://fabricmc.net/use/installer/) | `mrerro4o4s-auto-suite-fabric-<version>.jar` | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.13.13 or newer |
 | [Forge](https://files.minecraftforge.net/) 66 | `mrerro4o4s-auto-suite-forge-<version>.jar` | nothing, Kotlin is inside the jar |
 | [NeoForge](https://neoforged.net/) | `mrerro4o4s-auto-suite-neoforge-<version>.jar` | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 6.6.0 or newer |
 
