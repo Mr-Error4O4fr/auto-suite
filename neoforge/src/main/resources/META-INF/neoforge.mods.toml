@@ -19,14 +19,14 @@ config="mrerro4o4s-auto-suite.client.mixins.json"
 [[dependencies.mrerro4o4s_auto_suite]]
 modId="neoforge"
 type="required"
-versionRange="[26.3,26.4)"
+versionRange="[26.4,26.5)"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies.mrerro4o4s_auto_suite]]
 modId="minecraft"
 type="required"
-versionRange="[26.3,26.4)"
+versionRange="[26.4,26.5)"
 ordering="NONE"
 side="CLIENT"
 

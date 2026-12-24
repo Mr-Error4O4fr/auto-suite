@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[66,)"
+loaderVersion="[67,)"
 license="AGPL-3.0-only"
 issueTrackerURL="https://github.com/Mr-Error4O4fr/auto-suite/issues"
 clientSideOnly=true
@@ -17,13 +17,13 @@ description='''Client-side automation in one mod: Auto Armor, Auto Eat, Auto Ref
 [[dependencies.mrerro4o4s_auto_suite]]
 modId="forge"
 mandatory=true
-versionRange="[66,67)"
+versionRange="[67,69)"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies.mrerro4o4s_auto_suite]]
 modId="minecraft"
 mandatory=true
-versionRange="[26.3,26.4)"
+versionRange="[26.4,26.5)"
 ordering="NONE"
 side="CLIENT"
