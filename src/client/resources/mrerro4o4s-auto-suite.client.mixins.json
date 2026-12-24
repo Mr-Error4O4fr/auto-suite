@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "com.examplemrerro4o4s.auto.suite.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"MultiPlayerGameModeAccessor",
+		"MultiPlayerGameModeMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

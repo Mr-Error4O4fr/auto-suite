@@ -1,0 +1,21 @@
+{
+	"key.category.mrerro4o4s-auto-suite.main": "MrErro4O4s Auto suite",
+	"key.mrerro4o4s-auto-suite.toggle_all": "Alles umschalten",
+	"key.mrerro4o4s-auto-suite.toggle_still": "\"Nur im Stillstand klicken\" umschalten",
+	"key.mrerro4o4s-auto-suite.toggle_armor": "Auto Armor umschalten",
+	"key.mrerro4o4s-auto-suite.toggle_eat": "Auto Eat umschalten",
+	"key.mrerro4o4s-auto-suite.toggle_refill": "Auto Refill umschalten",
+	"key.mrerro4o4s-auto-suite.toggle_tool": "Auto Tool umschalten",
+
+	"module.mrerro4o4s-auto-suite.suite": "Auto Suite",
+	"module.mrerro4o4s-auto-suite.armor": "Auto Armor",
+	"module.mrerro4o4s-auto-suite.eat": "Auto Eat",
+	"module.mrerro4o4s-auto-suite.refill": "Auto Refill",
+	"module.mrerro4o4s-auto-suite.tool": "Auto Tool",
+	"option.mrerro4o4s-auto-suite.still": "Nur im Stillstand klicken",
+
+	"message.mrerro4o4s-auto-suite.enabled": "%s aktiviert",
+	"message.mrerro4o4s-auto-suite.disabled": "%s deaktiviert",
+	"message.mrerro4o4s-auto-suite.reloaded": "Auto-Suite-Konfiguration neu geladen",
+	"message.mrerro4o4s-auto-suite.reload_failed": "Auto-Suite-Konfiguration konnte nicht gelesen werden (siehe Log) - bisherige Einstellungen bleiben aktiv"
+}

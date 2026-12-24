@@ -1,0 +1,49 @@
+{
+	"schemaVersion": 1,
+	"id": "mrerro4o4s-auto-suite",
+	"version": "${version}",
+	"name": "MrErro4O4s Auto suite",
+	"description": "Client-side automation in one mod: Auto Armor, Auto Eat, Auto Refill and Auto Tool, sharing one config, one keybind category and one hotbar coordinator so they never fight over your inventory.",
+	"authors": [
+		"MrError4O4"
+	],
+	"contributors": [
+		"Claude (Anthropic) - AI coding assistance"
+	],
+	"contact": {
+		"homepage": "https://github.com/Mr-Error4O4fr/auto-suite",
+		"sources": "https://github.com/Mr-Error4O4fr/auto-suite",
+		"issues": "https://github.com/Mr-Error4O4fr/auto-suite/issues"
+	},
+	"license": "AGPL-3.0-only",
+	"icon": "assets/mrerro4o4s-auto-suite/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			{
+				"value": "com.examplemrerro4o4s.auto.suite.client.AutoSuite",
+				"adapter": "kotlin"
+			}
+		]
+	},
+	"mixins": [
+		{
+			"config": "mrerro4o4s-auto-suite.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"fabric-language-kotlin": ">=1.13.13"
+	},
+	"breaks": {
+		"autoarmor": "*",
+		"autoeat": "*",
+		"autorefill": "*",
+		"autotoolswitcher": "*",
+		"automationcore": "*"
+	}
+}
