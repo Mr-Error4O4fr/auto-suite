@@ -5,6 +5,9 @@ plugins {
 	id "org.jetbrains.kotlin.jvm" version "${kotlin_version}"
 }
 
+// Like the other two loaders, the jar says which one it is for.
+base.archivesName = 'mrerro4o4s-auto-suite-fabric'
+
 repositories {
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
