@@ -1,7 +1,6 @@
 package com.examplemrerro4o4s.auto.suite.client.core
 
 import com.examplemrerro4o4s.auto.suite.client.AutoSuite
-import net.fabricmc.loader.api.FabricLoader
 import java.lang.reflect.Method
 
 /**
@@ -12,7 +11,8 @@ import java.lang.reflect.Method
  * mod absent, API renamed - simply reads as "not pathing".
  */
 object Baritone {
-	private val installed = FabricLoader.getInstance().isModLoaded("baritone")
+	// Baritone's Forge and NeoForge builds call themselves "baritoe"; only the Fabric one is "baritone".
+	private val installed = Platform.isModLoaded("baritone") || Platform.isModLoaded("baritoe")
 
 	// The four calls above, looked up once instead of on every check. Each one is taken from the
 	// declared return type of the one before - the public API interfaces - so it works whatever

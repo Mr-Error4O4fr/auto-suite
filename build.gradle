@@ -24,6 +24,9 @@ loom {
 	}
 }
 
+// src/client is shared with the Forge and NeoForge builds; what only Fabric needs is in src/fabric.
+sourceSets.client.kotlin.srcDir "src/fabric/kotlin"
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

@@ -21,7 +21,7 @@
 	"entrypoints": {
 		"client": [
 			{
-				"value": "com.examplemrerro4o4s.auto.suite.client.AutoSuite",
+				"value": "com.examplemrerro4o4s.auto.suite.client.AutoSuiteFabric",
 				"adapter": "kotlin"
 			}
 		]

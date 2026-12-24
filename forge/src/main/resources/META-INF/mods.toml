@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[66,)"
+license="AGPL-3.0-only"
+issueTrackerURL="https://github.com/Mr-Error4O4fr/auto-suite/issues"
+clientSideOnly=true
+
+[[mods]]
+modId="mrerro4o4s_auto_suite"
+version="${version}"
+displayName="MrErro4O4s Auto suite"
+displayURL="https://github.com/Mr-Error4O4fr/auto-suite"
+logoFile="assets/mrerro4o4s-auto-suite/icon.png"
+authors="MrError4O4"
+credits="Claude (Anthropic) - AI coding assistance"
+description='''Client-side automation in one mod: Auto Armor, Auto Eat, Auto Refill and Auto Tool, sharing one config, one keybind category and one hotbar coordinator so they never fight over your inventory.'''
+
+[[dependencies.mrerro4o4s_auto_suite]]
+modId="forge"
+mandatory=true
+versionRange="[66,67)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.mrerro4o4s_auto_suite]]
+modId="minecraft"
+mandatory=true
+versionRange="[26.3,26.4)"
+ordering="NONE"
+side="CLIENT"

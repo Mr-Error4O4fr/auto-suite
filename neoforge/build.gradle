@@ -1,0 +1,75 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+	id 'org.jetbrains.kotlin.jvm'
+	id 'net.neoforged.moddev' version "${moddev_version}"
+}
+
+// FML finds the game through "jar:" addresses, which break at a "!". A project path that has one
+// therefore cannot hold the build folder; the finished jar still goes to build/libs.
+if (projectDir.path.contains('!')) {
+	layout.buildDirectory = new File(gradle.gradleUserHomeDir, "autosuite-build/${rootDir.path.hashCode().abs()}/neoforge")
+}
+
+base.archivesName = 'mrerro4o4s-auto-suite-neoforge'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+kotlin.compilerOptions.jvmTarget = JvmTarget.JVM_25
+
+neoForge {
+	version = project.neo_version
+
+	runs {
+		client {
+			client()
+		}
+	}
+
+	mods {
+		"mrerro4o4s_auto_suite" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+repositories {
+	maven {
+		name = 'Kotlin for Forge'
+		url = 'https://thedarkcolour.github.io/KotlinForForge/'
+		content { includeGroup 'thedarkcolour' }
+	}
+}
+
+dependencies {
+	implementation "thedarkcolour:kotlinforforge-neoforge:${project.kotlin_for_forge_version}"
+}
+
+// Everything but the loader's own entrypoint and metadata is shared with the Fabric build.
+sourceSets.main {
+	java.srcDir '../src/client/java'
+	kotlin.srcDir '../src/client/kotlin'
+	resources {
+		srcDirs '../src/main/resources', '../src/client/resources'
+		exclude 'fabric.mod.json'
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+
+	filesMatching('META-INF/neoforge.mods.toml') {
+		expand 'version': version
+	}
+}
+
+jar {
+	destinationDirectory = layout.projectDirectory.dir('build/libs')
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_mrerro4o4s-auto-suite" }
+	}
+}
+
+clean {
+	delete layout.projectDirectory.dir('build/libs')
+}

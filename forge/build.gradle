@@ -1,0 +1,90 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+	id 'org.jetbrains.kotlin.jvm'
+	id 'net.minecraftforge.gradle' version "${forge_gradle_version}"
+	id 'com.gradleup.shadow' version "${shadow_version}"
+}
+
+base.archivesName = 'mrerro4o4s-auto-suite-forge'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+kotlin.compilerOptions.jvmTarget = JvmTarget.JVM_25
+
+minecraft {
+	runs {
+		configureEach {
+			workingDir = layout.projectDirectory.dir('run')
+		}
+		register('client') {
+			args '--mixin.config=mrerro4o4s-auto-suite.client.mixins.json'
+		}
+	}
+}
+
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+	mavenCentral()
+}
+
+// Forge has no Kotlin language mod for this Minecraft version, so the standard library goes into the
+// jar, under a package of its own so that it cannot clash with another mod's copy.
+configurations {
+	bundle
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}")
+	bundle("org.jetbrains.kotlin:kotlin-stdlib:${project.kotlin_version}") {
+		exclude group: 'org.jetbrains', module: 'annotations'
+	}
+}
+
+// Everything but the loader's own entrypoint and metadata is shared with the Fabric build.
+sourceSets.main {
+	java.srcDir '../src/client/java'
+	kotlin.srcDir '../src/client/kotlin'
+	resources {
+		srcDirs '../src/main/resources', '../src/client/resources'
+		exclude 'fabric.mod.json'
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+
+	filesMatching('META-INF/mods.toml') {
+		expand 'version': version
+	}
+	// Forge's Mixin (0.8.7) does not know JAVA_25 yet.
+	filesMatching('*.mixins.json') {
+		filter { it.replace('"JAVA_25"', '"JAVA_21"') }
+	}
+}
+
+// The plain jar lacks Kotlin and would not start; keep it out of build/libs.
+jar {
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+shadowJar {
+	configurations = [project.configurations.bundle]
+	archiveClassifier = ''
+	relocate 'kotlin', 'com.examplemrerro4o4s.auto.suite.kotlin'
+	exclude 'META-INF/versions/**', 'META-INF/maven/**', 'META-INF/*.kotlin_module'
+
+	manifest {
+		attributes 'MixinConfigs': 'mrerro4o4s-auto-suite.client.mixins.json'
+	}
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_mrerro4o4s-auto-suite" }
+	}
+	from('licenses') {
+		into 'META-INF/licenses'
+	}
+}
+
+assemble.dependsOn shadowJar

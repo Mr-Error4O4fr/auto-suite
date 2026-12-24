@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Fabric API has no "started/stopped mining" or "about to attack" event, so this hooks the vanilla
+ * No loader-independent "started/stopped mining" or "about to attack" event exists, so this hooks the vanilla
  * methods that own that state and forwards to {@link AutoTool}:
  * - startDestroyBlock: once when a new block starts breaking.
  * - continueDestroyBlock: every tick while breaking; when the block finishes naturally,

@@ -1,20 +1,20 @@
 package com.examplemrerro4o4s.auto.suite.client.config
 
 import com.examplemrerro4o4s.auto.suite.client.AutoSuite
+import com.examplemrerro4o4s.auto.suite.client.core.Platform
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import net.fabricmc.loader.api.FabricLoader
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Loads and saves [SuiteConfig] as human-readable JSON in the Fabric config directory. A broken
+ * Loads and saves [SuiteConfig] as human-readable JSON in the game's config directory. A broken
  * file never crashes the game and is never overwritten - the previous settings simply stay active.
  */
 object ConfigManager {
 	private val GSON = GsonBuilder().setPrettyPrinting().create()
-	private val PATH: Path = FabricLoader.getInstance().configDir.resolve("${AutoSuite.MOD_ID}.json")
+	private val PATH: Path = Platform.configDir.resolve("${AutoSuite.MOD_ID}.json")
 
 	/** The live settings. Modules re-read this on every access, so a reload takes effect immediately. */
 	var config = SuiteConfig()

@@ -3,7 +3,7 @@
 > **Made by [MrError4O4](https://github.com/Mr-Error4O4fr).**
 > Much of the code was written with the help of **Claude Code**, Anthropic's AI coding tool.
 
-A client-side Fabric mod for Minecraft 26.3 that does the small inventory chores for you: it puts on armor, eats,
+A client-side mod for Minecraft 26.3 on Fabric, Forge or NeoForge that does the small inventory chores for you: it puts on armor, eats,
 refills your hotbar and picks the right tool.
 
 > [!WARNING]
@@ -27,13 +27,18 @@ while walking, since that is impossible with a real open inventory. Hotbar slot 
 
 ## Installation
 
-1. Install [Fabric](https://fabricmc.net/use/installer/) for Minecraft 26.3 (needs Java 25).
-2. Put these into your `mods/` folder:
-   - [Fabric API](https://modrinth.com/mod/fabric-api)
-   - [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.13.13 or newer
-   - the jar from this repository's [Releases](https://github.com/Mr-Error4O4fr/auto-suite/releases)
-3. Fabric refuses to start if a mod with the ID `autoarmor`, `autoeat`, `autorefill`, `autotoolswitcher` or
-   `automationcore` is installed too: this mod replaces them.
+You need Minecraft 26.3 and Java 25. Pick your mod loader and put the files into your `mods/` folder. The mod's jars
+are on this repository's [Releases](https://github.com/Mr-Error4O4fr/auto-suite/releases) page; each one only works on
+its own loader.
+
+| Loader | Jar of this mod | Also needed |
+| --- | --- | --- |
+| [Fabric](https://fabricmc.net/use/installer/) | `mrerro4o4s-auto-suite-<version>.jar` | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.13.13 or newer |
+| [Forge](https://files.minecraftforge.net/) 66 | `mrerro4o4s-auto-suite-forge-<version>.jar` | nothing, Kotlin is inside the jar |
+| [NeoForge](https://neoforged.net/) | `mrerro4o4s-auto-suite-neoforge-<version>.jar` | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 6.6.0 or newer |
+
+This mod replaces `autoarmor`, `autoeat`, `autorefill`, `autotoolswitcher` and `automationcore`. Those are Fabric mods,
+and Fabric refuses to start if one of them is installed too.
 
 ## Usage
 
@@ -70,7 +75,7 @@ All options with their explanations are in
 
 ## Performance
 
-Very light. Measured around the mod's tick handlers over 3,400 client ticks on a desktop PC, standing around and
+Very light. Measured on Fabric around the mod's tick handlers over 3,400 client ticks on a desktop PC, standing around and
 running armor, refill, eating, mining and combat tests: **0.03 ms per tick on average**, 99 % of ticks below 0.1 ms,
 a few single ticks up to about 4 ms. A tick lasts 50 ms. The mod has no threads of its own and does nothing during
 rendering. These numbers were taken before offhand refill, elytra swap, axe fallback, golden apple and the settings
@@ -84,13 +89,27 @@ has no telemetry and no update check. The only file it writes is its own config 
 ## Tested with
 
 GrimAC 2.3.75 (experimental checks on) on a local Purpur 26.3 server, with an automated in-game test of 22 scenarios,
-5 runs each, without and with 100 ms added ping: correct end state on the server, no alerts, no setbacks. The settings
-screen was checked in English and German. Other anticheats and server setups are **not** tested. Clicking several armor pieces in one tick is faster than a human can do, so another
-anticheat may well object: raise `armor.actionDelayTicks` there.
+5 runs each, without and with 100 ms added ping, on all three loaders:
+
+| Loader | Version tested |
+| --- | --- |
+| Fabric | Fabric Loader 0.19.5, Fabric API 0.163.0 |
+| Forge | 66.1.13 |
+| NeoForge | 26.3.0.119 with Kotlin for Forge 6.6.0 |
+
+Correct end state on the server, no alerts and no setbacks on each. On each loader the settings screen was checked in
+English and German, and so were the `/autosuite` commands, a saved key binding and Creative mode. These tests run the
+built jar in a development client. The Forge and NeoForge jars were also started in normal Prism Launcher instances,
+where they joined the server and put on armor.
+
+Other anticheats and server setups are **not** tested. Clicking several armor pieces in one tick is faster than a human
+can do, so another anticheat may well object: raise `armor.actionDelayTicks` there.
 
 ## Known limitations
 
 - Inventory clicks wait while you walk, sprint or sneak; GrimAC rejects such clicks.
+- On Forge and NeoForge, Auto Eat cannot work if "Use Item" is bound together with Shift, Ctrl or Alt (from reading
+  the loaders' code, not tried out).
 - A meal cannot be faster than the 32 ticks the server counts.
 - While you move, a popped totem is only replaced once you stop: that refill is an inventory click. The same applies
   to a golden apple fetched from the inventory; one in the hotbar is eaten at once.
@@ -102,23 +121,28 @@ anticheat may well object: raise `armor.actionDelayTicks` there.
 
 ## Building
 
-With JDK 25: `./gradlew build`. The jar is written to `build/libs/`.
+With JDK 25: `./gradlew build` builds all three loaders. The jars are written to `build/libs/` (Fabric),
+`forge/build/libs/` and `neoforge/build/libs/`. The first build downloads and prepares Minecraft for each loader and
+takes several minutes.
 
 ## Code layout
 
 ```
-client/
-  AutoSuite.kt        entrypoint, module list, tick loop, error isolation
-  Controls.kt         keybinds + /autosuite command
-  config/             SuiteConfig (all settings) + ConfigManager (JSON load/save) + SettingsScreen
-  core/               Module base class, HotbarLock, Slots (slot math + clicks), ItemStats, Baritone bridge
-  modules/            AutoArmor (+ArmorScoring), AutoEat, AutoRefill, AutoTool (+ToolSelector)
-  mixin/ (java)       MultiPlayerGameMode hooks for Auto Tool, carried-item sync accessor
+src/client/             everything the three loaders share
+  AutoSuite.kt            module list, tick loop, error isolation
+  Controls.kt             keybinds + /autosuite command
+  config/                 SuiteConfig (all settings) + ConfigManager (JSON load/save) + SettingsScreen
+  core/                   Module base class, HotbarLock, Slots (slot math + clicks), ItemStats, Baritone bridge
+  modules/                AutoArmor (+ArmorScoring), AutoEat, AutoRefill, AutoTool (+ToolSelector)
+  mixin/ (java)           MultiPlayerGameMode hooks for Auto Tool, carried-item sync accessor
+src/fabric/             Fabric entrypoint and Platform (config folder, installed mods)
+forge/                  the same two files for Forge, plus its metadata
+neoforge/               the same two files for NeoForge, plus its metadata
 ```
 
 ## Deutsch
 
-Client-Mod für Minecraft 26.3 (Fabric) von **MrError4O4**, größtenteils mit Hilfe von **Claude Code** (KI von
+Client-Mod für Minecraft 26.3 (Fabric, Forge und NeoForge) von **MrError4O4**, größtenteils mit Hilfe von **Claude Code** (KI von
 Anthropic) entstanden. Er legt Rüstung an, isst, füllt Hotbar und Zweithand nach und wählt das passende Werkzeug. Die
 Einstellungen öffnet `/autosuite config`. Er verbindet
 sich nur mit dem Minecraft-Server, auf dem du spielst (keine Telemetrie, keine Webanfragen). Auf vielen Servern ist

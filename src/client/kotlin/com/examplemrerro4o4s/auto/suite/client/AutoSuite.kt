@@ -8,8 +8,6 @@ import com.examplemrerro4o4s.auto.suite.client.modules.AutoArmor
 import com.examplemrerro4o4s.auto.suite.client.modules.AutoEat
 import com.examplemrerro4o4s.auto.suite.client.modules.AutoRefill
 import com.examplemrerro4o4s.auto.suite.client.modules.AutoTool
-import net.fabricmc.api.ClientModInitializer
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.resources.Identifier
@@ -17,10 +15,11 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
- * Client entrypoint. Owns the one tick loop every module runs in, and keeps a bug in one module
- * from crashing the game or stalling the others.
+ * Owns the one tick loop every module runs in, and keeps a bug in one module from crashing the game
+ * or stalling the others. The loader's entrypoint calls [init] once, then [startTick] and [endTick]
+ * at the start and end of every client tick.
  */
-object AutoSuite : ClientModInitializer {
+object AutoSuite {
 	const val MOD_ID: String = "mrerro4o4s-auto-suite"
 
 	val LOGGER: Logger = LoggerFactory.getLogger(MOD_ID)
@@ -41,22 +40,19 @@ object AutoSuite : ClientModInitializer {
 	var ticks = 0L
 		private set
 
-	override fun onInitializeClient() {
+	fun init() {
 		ConfigManager.load()
-		Controls.register()
-		ClientTickEvents.START_CLIENT_TICK.register(::startTick)
-		ClientTickEvents.END_CLIENT_TICK.register(::endTick)
 		LOGGER.info("Auto Suite initialized with {} modules", MODULES.size)
 	}
 
 	fun id(path: String): Identifier = Identifier.fromNamespaceAndPath(MOD_ID, path)
 
-	private fun startTick(mc: Minecraft) {
+	fun startTick(mc: Minecraft) {
 		val player = currentPlayer(mc) ?: return
 		tickModules(mc, player, atStart = true)
 	}
 
-	private fun endTick(mc: Minecraft) {
+	fun endTick(mc: Minecraft) {
 		ticks++
 		Controls.tick()
 		HotbarLock.tick()

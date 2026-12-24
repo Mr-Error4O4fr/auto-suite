@@ -4,10 +4,22 @@ pluginManagement {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
+		maven {
+			name = 'Forge'
+			url = 'https://maven.minecraftforge.net/'
+		}
 		mavenCentral()
 		gradlePluginPortal()
 	}
 }
 
+plugins {
+	// Fetches the Java 8 that Forge's game launcher needs, if the machine has none (as in Forge's template).
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 // Should match your modid
 rootProject.name = 'mrerro4o4s-auto-suite'
+
+// The same mod for the two other loaders. They compile the shared sources in src/client.
+include 'forge', 'neoforge'

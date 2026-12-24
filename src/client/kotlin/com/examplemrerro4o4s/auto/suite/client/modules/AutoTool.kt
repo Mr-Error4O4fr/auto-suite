@@ -16,7 +16,7 @@ import net.minecraft.world.phys.EntityHitResult
 /**
  * Switches to the best tool while mining and the best sword while fighting (see [ToolSelector]),
  * then back to the original slot. Mining/attack events come from
- * [com.examplemrerro4o4s.auto.suite.client.mixin.MultiPlayerGameModeMixin], since Fabric API has
+ * [com.examplemrerro4o4s.auto.suite.client.mixin.MultiPlayerGameModeMixin], since the loaders have
  * no start/stop-mining or pre-attack event.
  *
  * Switching back is deliberately delayed a few ticks after the last action. Otherwise back-to-back

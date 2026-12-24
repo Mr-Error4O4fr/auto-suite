@@ -6,10 +6,6 @@ import com.examplemrerro4o4s.auto.suite.client.config.SettingsScreen
 import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.minecraft.ChatFormatting
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
@@ -27,35 +23,34 @@ object Controls {
 	/** One flippable config flag. [id] names its keybind (`toggle_<id>`) and command (`/autosuite <id>`). */
 	private class Switch(val id: String, val name: Component, val get: () -> Boolean, val set: (Boolean) -> Unit)
 
-	private val switches = mutableListOf<Switch>()
+	private val switches: List<Switch> by lazy {
+		listOf(
+			Switch("all", Component.translatable("module.$MOD_ID.suite"), { ConfigManager.config.enabled }, { ConfigManager.config.enabled = it }),
+			Switch("still", Component.translatable("option.$MOD_ID.still"), { ConfigManager.config.onlyClickWhenStill }, { ConfigManager.config.onlyClickWhenStill = it }),
+		) + AutoSuite.MODULES.map { module ->
+			Switch(module.id, module.displayName, { module.settings.enabled }, { module.settings.enabled = it })
+		}
+	}
 	private val keys = mutableListOf<Pair<KeyMapping, Switch>>()
-	private lateinit var settingsKey: KeyMapping
+	private var settingsKey: KeyMapping? = null
 
 	// Set by the command: the chat closes itself after it, which would close a screen opened right away.
 	private var settingsRequested = false
 
-	fun register() {
-		switches += Switch("all", Component.translatable("module.$MOD_ID.suite"), { ConfigManager.config.enabled }, { ConfigManager.config.enabled = it })
-		switches += Switch("still", Component.translatable("option.$MOD_ID.still"), { ConfigManager.config.onlyClickWhenStill }, { ConfigManager.config.onlyClickWhenStill = it })
-		for (module in AutoSuite.MODULES) {
-			switches += Switch(module.id, module.displayName, { module.settings.enabled }, { module.settings.enabled = it })
-		}
-
-		val category = KeyMapping.Category.register(AutoSuite.id("main"))
-		for (switch in switches) {
-			val key = KeyMapping("key.$MOD_ID.toggle_${switch.id}", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.value, category)
-			keys += KeyMappingHelper.registerKeyMapping(key) to switch
-		}
-		settingsKey = KeyMappingHelper.registerKeyMapping(
-			KeyMapping("key.$MOD_ID.open_settings", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.value, category),
-		)
-
-		ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ -> dispatcher.register(command()) }
+	/** Creates every keybind in [category], for the loader's entrypoint to register. Call once. */
+	fun createKeys(category: KeyMapping.Category): List<KeyMapping> {
+		for (switch in switches) keys += key("toggle_${switch.id}", category) to switch
+		val settings = key("open_settings", category)
+		settingsKey = settings
+		return keys.map { it.first } + settings
 	}
+
+	private fun key(name: String, category: KeyMapping.Category) =
+		KeyMapping("key.$MOD_ID.$name", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.value, category)
 
 	/** Called once per client tick by [AutoSuite]. */
 	fun tick() {
-		while (settingsKey.consumeClick()) settingsRequested = true
+		while (settingsKey?.consumeClick() == true) settingsRequested = true
 		if (settingsRequested) {
 			settingsRequested = false
 			Minecraft.getInstance().gui.setScreen(SettingsScreen())
@@ -89,16 +84,22 @@ object Controls {
 		return text
 	}
 
-	private fun command(): LiteralArgumentBuilder<FabricClientCommandSource> {
+	/**
+	 * The `/autosuite` client command. Each loader has its own command source type [S], so the
+	 * entrypoint says how to answer through it.
+	 */
+	fun <S> command(feedback: (S, Component) -> Unit, error: (S, Component) -> Unit): LiteralArgumentBuilder<S> {
+		fun literal(name: String) = LiteralArgumentBuilder.literal<S>(name)
+
 		val root = literal("autosuite").executes {
-			it.source.sendFeedback(status())
+			feedback(it.source, status())
 			Command.SINGLE_SUCCESS
 		}
 		root.then(literal("reload").executes {
 			if (ConfigManager.load()) {
-				it.source.sendFeedback(Component.translatable("message.$MOD_ID.reloaded"))
+				feedback(it.source, Component.translatable("message.$MOD_ID.reloaded"))
 			} else {
-				it.source.sendError(Component.translatable("message.$MOD_ID.reload_failed"))
+				error(it.source, Component.translatable("message.$MOD_ID.reload_failed"))
 			}
 			Command.SINGLE_SUCCESS
 		})
@@ -108,7 +109,7 @@ object Controls {
 		})
 		for (switch in switches) {
 			root.then(literal(switch.id).executes {
-				it.source.sendFeedback(flip(switch))
+				feedback(it.source, flip(switch))
 				Command.SINGLE_SUCCESS
 			})
 		}
