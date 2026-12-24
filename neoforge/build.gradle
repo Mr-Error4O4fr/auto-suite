@@ -12,6 +12,9 @@ if (projectDir.path.contains('!')) {
 }
 
 base.archivesName = 'mrerro4o4s-auto-suite-neoforge'
+tasks.withType(AbstractArchiveTask).configureEach {
+	archiveVersion = "${project.version}-mc${project.jar_mc_versions}"
+}
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 kotlin.compilerOptions.jvmTarget = JvmTarget.JVM_25

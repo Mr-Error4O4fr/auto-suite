@@ -35,9 +35,9 @@ works on its own loader, and the same jar works on both Minecraft versions. For 
 
 | Loader | Jar of this mod | Also needed |
 | --- | --- | --- |
-| [Fabric](https://fabricmc.net/use/installer/) | `mrerro4o4s-auto-suite-fabric-<version>.jar` | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.13.13 or newer |
-| [Forge](https://files.minecraftforge.net/) 67 (26.4) or 68 (26.4.1) | `mrerro4o4s-auto-suite-forge-<version>.jar` | nothing, Kotlin is inside the jar |
-| [NeoForge](https://neoforged.net/) (still in beta for these versions) | `mrerro4o4s-auto-suite-neoforge-<version>.jar` | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 6.6.0 or newer |
+| [Fabric](https://fabricmc.net/use/installer/) | `mrerro4o4s-auto-suite-fabric-<version>-mc<minecraft>.jar` | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.13.13 or newer |
+| [Forge](https://files.minecraftforge.net/) 67 (26.4) or 68 (26.4.1) | `mrerro4o4s-auto-suite-forge-<version>-mc<minecraft>.jar` | nothing, Kotlin is inside the jar |
+| [NeoForge](https://neoforged.net/) (still in beta for these versions) | `mrerro4o4s-auto-suite-neoforge-<version>-mc<minecraft>.jar` | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 6.6.0 or newer |
 
 This mod replaces `autoarmor`, `autoeat`, `autorefill`, `autotoolswitcher` and `automationcore`. Those are Fabric mods,
 and Fabric refuses to start if one of them is installed too.
