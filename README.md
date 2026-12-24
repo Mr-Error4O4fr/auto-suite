@@ -10,6 +10,8 @@ refills your hotbar and picks the right tool.
 > Many servers forbid this kind of automation, **even if their anticheat reports nothing**. Use it only where it is
 > allowed. There is no guarantee against kicks or bans. You use it at your own risk.
 
+## Features
+
 | Module | Does |
 | --- | --- |
 | **Auto Armor** | Equips the best armor from hotbar and inventory (vanilla damage curve, enchantments, durability). Never touches a worn elytra, pumpkin or head, or a Curse of Binding piece. |
@@ -41,7 +43,7 @@ while walking, since that is impossible with a real open inventory. Hotbar slot 
 - `/autosuite` shows what is on, `/autosuite <armor|eat|refill|tool|all|still>` toggles,
   `/autosuite reload` re-reads the config file.
 
-## Config
+## Settings
 
 `config/mrerro4o4s-auto-suite.json`, created on first start. The most useful options:
 
@@ -75,6 +77,13 @@ has no telemetry and no update check. The only file it writes is its own config 
 GrimAC 2.3.75 (experimental checks on) on a local Purpur 26.3 server: no alerts and no setbacks. Other anticheats and
 server setups are **not** tested. Clicking several armor pieces in one tick is faster than a human can do, so another
 anticheat may well object: raise `armor.actionDelayTicks` there.
+
+## Known limitations
+
+- Inventory clicks wait while you walk, sprint or sneak; GrimAC rejects such clicks.
+- A meal cannot be faster than the 32 ticks the server counts.
+- A nearly broken tool is never picked, even if Auto Refill is off and nothing replaces it.
+- The automated tests do not cover a running Baritone, swapping out worn tools, or switching off in the middle of a meal.
 
 ## Building
 
