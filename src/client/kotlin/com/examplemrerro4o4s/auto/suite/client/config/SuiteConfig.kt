@@ -67,6 +67,12 @@ class ArmorSettings : ModuleSettings {
 
 	/** A slot is left alone this long after a swap attempt (server round-trip, rejected swaps). */
 	var retryCooldownTicks = 20
+
+	/** Swap a worn elytra that is nearly used up for a fresher one - only while standing on the ground. */
+	var swapWornElytra = true
+
+	/** An elytra with this many uses left or fewer is swapped out; without Unbreaking 30 is about 30 s of flight. */
+	var elytraMinDurability = 30
 }
 
 enum class ThresholdMode {
@@ -105,6 +111,16 @@ class EatSettings : ModuleSettings {
 
 	/** Wait this long before retrying after something interrupted eating, instead of retrying in a flickering loop. */
 	var interruptedRetryTicks = 20
+
+	/**
+	 * Eat a golden apple when health drops to [emergencyHealth] or below, even with a full hunger bar
+	 * and although golden apples are on the [blacklist]. Off by default: they're precious.
+	 * Enchanted golden apples are never eaten.
+	 */
+	var emergencyGoldenApple = false
+
+	/** Health points (20 = full) at or below which the golden apple is eaten. 6 = three hearts. */
+	var emergencyHealth = 6f
 }
 
 class RefillSettings : ModuleSettings {
@@ -118,12 +134,18 @@ class RefillSettings : ModuleSettings {
 	 * tick. Raise it if another mod borrows items from the hotbar for a few ticks.
 	 */
 	var confirmDelayTicks = 0
+
+	/** Also refill the offhand (totems, torches, rockets) and swap a nearly broken item held there. */
+	var refillOffhand = true
 }
 
 class ToolSettings : ModuleSettings {
 	override var enabled = true
 	var switchForMining = true
 	var switchForCombat = true
+
+	/** Use the best axe for a hit when the hotbar has no usable sword. */
+	var axeAsFallbackWeapon = true
 
 	/**
 	 * Grace period after the last mining/attack action before switching back. Keeps back-to-back

@@ -19,24 +19,34 @@ object Slots {
 	/** ...and of the main inventory above it (9-35). */
 	val STORAGE: IntRange = Inventory.SELECTION_SIZE until Inventory.INVENTORY_SIZE
 
+	/** Raw player-inventory index of the offhand. SWAP accepts it as its target just like a hotbar slot. */
+	const val OFFHAND: Int = Inventory.SLOT_OFFHAND
+
+	/** The slots an item is used from: the hotbar and the offhand. */
+	val HANDS: List<Int> = HOTBAR + OFFHAND
+
 	// InventoryMenu adds its four armor slots in this order, starting at ARMOR_SLOT_START (checked
 	// against its constructor); ArmorSlot itself doesn't expose which EquipmentSlot it shows.
 	private val ARMOR_MENU_ORDER = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
 
-	// Hotbar slots our own clicks changed since Auto Refill last looked, so it can tell e.g. an armor
+	// Hand slots our own clicks changed since Auto Refill last looked, so it can tell e.g. an armor
 	// piece leaving the hotbar because it was put on apart from a stack really being used up.
-	private val ownChanges = BooleanArray(Inventory.SELECTION_SIZE)
+	// Indexed by raw inventory index; only the entries for [HANDS] are ever read.
+	private val ownChanges = BooleanArray(OFFHAND + 1)
 
-	/** True - once - if one of our own clicks changed [hotbarSlot] since the last call. */
-	fun consumeOwnChange(hotbarSlot: Int): Boolean {
-		val changed = ownChanges[hotbarSlot]
-		ownChanges[hotbarSlot] = false
+	/** True - once - if one of our own clicks changed [handSlot] (see [HANDS]) since the last call. */
+	fun consumeOwnChange(handSlot: Int): Boolean {
+		val changed = ownChanges[handSlot]
+		ownChanges[handSlot] = false
 		return changed
 	}
 
-	/** [InventoryMenu] slot index of a raw inventory index: the hotbar sits at the bottom of the menu (36-44), the rest keeps its number. */
-	fun menuSlot(rawIndex: Int): Int =
-		if (rawIndex in HOTBAR) InventoryMenu.USE_ROW_SLOT_START + rawIndex else rawIndex
+	/** [InventoryMenu] slot index of a raw inventory index: the hotbar sits at the bottom of the menu (36-44), the offhand after it (45), the rest keeps its number. */
+	fun menuSlot(rawIndex: Int): Int = when (rawIndex) {
+		in HOTBAR -> InventoryMenu.USE_ROW_SLOT_START + rawIndex
+		OFFHAND -> InventoryMenu.SHIELD_SLOT
+		else -> rawIndex
+	}
 
 	/** [InventoryMenu] slot index (5-8) showing what's worn in [slot]. */
 	fun armorMenuSlot(slot: EquipmentSlot): Int =
@@ -47,15 +57,16 @@ object Slots {
 		player.containerMenu === player.inventoryMenu
 
 	/**
-	 * Exchanges the item in [menuSlot] with hotbar slot [hotbarSlot]: one SWAP click, exactly like
-	 * hovering a slot and pressing a number key. SWAP can only ever exchange *with a hotbar slot*
-	 * (vanilla only accepts 0-8 or 40 as the key), so two non-hotbar slots need a detour.
+	 * Exchanges the item in [menuSlot] with [handSlot]: one SWAP click, exactly like hovering a slot
+	 * and pressing a number key (or the offhand key). SWAP can only ever exchange *with a hand slot*
+	 * (vanilla only accepts 0-8 or 40 as the key), so two other slots need a detour.
 	 */
-	fun swapWithHotbar(mc: Minecraft, player: LocalPlayer, menuSlot: Int, hotbarSlot: Int) {
-		mc.gameMode?.handleContainerInput(player.inventoryMenu.containerId, menuSlot, hotbarSlot, ContainerInput.SWAP, player)
-		ownChanges[hotbarSlot] = true
+	fun swapWithHotbar(mc: Minecraft, player: LocalPlayer, menuSlot: Int, handSlot: Int) {
+		mc.gameMode?.handleContainerInput(player.inventoryMenu.containerId, menuSlot, handSlot, ContainerInput.SWAP, player)
+		ownChanges[handSlot] = true
 		val menuHotbarSlot = menuSlot - InventoryMenu.USE_ROW_SLOT_START
 		if (menuHotbarSlot in HOTBAR) ownChanges[menuHotbarSlot] = true
+		if (menuSlot == InventoryMenu.SHIELD_SLOT) ownChanges[OFFHAND] = true
 	}
 
 	/**

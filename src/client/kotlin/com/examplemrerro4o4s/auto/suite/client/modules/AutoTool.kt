@@ -31,6 +31,9 @@ import net.minecraft.world.phys.EntityHitResult
  * The sword switch is proactive - as soon as the crosshair is on an entity, not at the swing:
  * ATTACK_DAMAGE is only recalculated once per entity tick and that can't be forced safely from the
  * client, so switching early gives it at least one full tick to catch up before the hit lands.
+ *
+ * An axe standing in for a missing sword is only drawn at the swing: drawn on aim it would take the
+ * wheat out of the hand of someone about to feed a cow. The first hit still counts with the old damage.
  */
 object AutoTool : Module("tool") {
 	override val settings: ToolSettings
@@ -44,6 +47,9 @@ object AutoTool : Module("tool") {
 	private var originalSlot = -1
 	private var lastSwitchedSlot = -1
 	private var restoreCountdown = -1
+
+	// True while the current session was started by an axe standing in for a sword (see onAttack).
+	private var usingFallbackAxe = false
 
 	// Best sword in the hotbar, reused until the inventory changes - otherwise every sword would be
 	// re-rated on every tick the crosshair rests on a mob.
@@ -59,6 +65,7 @@ object AutoTool : Module("tool") {
 		originalSlot = -1
 		lastSwitchedSlot = -1
 		restoreCountdown = -1
+		usingFallbackAxe = false
 		weaponSlot = null
 		weaponWatch.reset()
 		HotbarLock.release(this)
@@ -78,7 +85,9 @@ object AutoTool : Module("tool") {
 			// Mid-session, the player's real choice is the slot captured when the session started.
 			val manualSlot = if (inSession) originalSlot else player.inventory.selectedSlot
 			val best = ToolSelector.bestToolSlot(level.getBlockState(pos), player, manualSlot, ConfigManager.config.nearlyBrokenDurability) ?: return
-			if (switchTo(mc, player, best)) isMining = true
+			if (!switchTo(mc, player, best)) return
+			isMining = true
+			usingFallbackAxe = false
 		}
 	}
 
@@ -100,8 +109,10 @@ object AutoTool : Module("tool") {
 			val player = mc.player ?: return
 			if (!active || !settings.switchForCombat || !isSurvivalLike(mc)) return
 
-			val best = bestWeapon(player) ?: return
+			val sword = bestWeapon(player)
+			val best = sword ?: fallbackAxe(player) ?: return
 			if (!switchTo(mc, player, best)) return
+			usingFallbackAxe = sword == null
 			// Mirrors checkAttackTarget, in case the attack fires before this tick's check ran.
 			isTargetingEntity = true
 			// A single attack has no "stop" event, so arm the restore now - unless mining is still in
@@ -120,7 +131,8 @@ object AutoTool : Module("tool") {
 
 	private fun checkAttackTarget(mc: Minecraft, player: LocalPlayer) {
 		if (active && settings.switchForCombat && isSurvivalLike(mc) && mc.hitResult is EntityHitResult) {
-			val best = bestWeapon(player)
+			// An axe that was drawn for a hit stays while the target stays in the crosshair.
+			val best = bestWeapon(player) ?: if (isTargetingEntity) keptAxe(player) else null
 			if (best != null && switchTo(mc, player, best)) {
 				isTargetingEntity = true
 				return
@@ -138,12 +150,40 @@ object AutoTool : Module("tool") {
 			return
 		}
 		restoreCountdown = -1
+		usingFallbackAxe = false
 		HotbarLock.release(this)
 
 		val inventory = player.inventory
 		// Something else took the slot over since we last set it - leave it alone.
 		if (originalSlot < 0 || inventory.selectedSlot != lastSwitchedSlot) return
 		Slots.select(mc, player, originalSlot)
+	}
+
+	/** [ToolSelector.bestFallbackAxeSlot], if that option is on. Only asked for on a hit. */
+	private fun fallbackAxe(player: LocalPlayer): Int? {
+		if (!settings.axeAsFallbackWeapon) return null
+		return keptAxe(player) ?: ToolSelector.bestFallbackAxeSlot(player, ConfigManager.config.nearlyBrokenDurability)
+	}
+
+	/**
+	 * The axe drawn earlier in this session, as long as it is still in hand and not nearly broken - not
+	 * once the player has scrolled away or it has worn down.
+	 */
+	private fun keptAxe(player: LocalPlayer): Int? {
+		if (!usingFallbackAxe || player.inventory.selectedSlot != lastSwitchedSlot) return null
+		val stack = player.inventory.getItem(lastSwitchedSlot)
+		return lastSwitchedSlot.takeIf { ToolSelector.isUsableAxe(stack, ConfigManager.config.nearlyBrokenDurability) }
+	}
+
+	/**
+	 * Ends a running session at once and gives the hotbar back, for something more urgent than the
+	 * fight (see [AutoEat]). Not while mining: switching back would cancel the block being broken.
+	 */
+	fun yieldHotbar(mc: Minecraft, player: LocalPlayer) {
+		if (isMining || !inSession) return
+		isTargetingEntity = false
+		restoreCountdown = 0
+		performDelayedRestore(mc, player)
 	}
 
 	/** [ToolSelector.bestWeaponSlot], re-rated only once the inventory changed. */

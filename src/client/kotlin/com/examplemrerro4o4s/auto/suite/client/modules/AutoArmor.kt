@@ -4,11 +4,13 @@ import com.examplemrerro4o4s.auto.suite.client.config.ArmorSettings
 import com.examplemrerro4o4s.auto.suite.client.config.ConfigManager
 import com.examplemrerro4o4s.auto.suite.client.core.Baritone
 import com.examplemrerro4o4s.auto.suite.client.core.HotbarLock
+import com.examplemrerro4o4s.auto.suite.client.core.ItemStats
 import com.examplemrerro4o4s.auto.suite.client.core.Module
 import com.examplemrerro4o4s.auto.suite.client.core.Slots
 import com.examplemrerro4o4s.auto.suite.client.core.Stillness
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
+import net.minecraft.core.component.DataComponents
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
@@ -27,9 +29,10 @@ import java.util.EnumMap
  * (visibly snapping the armor back), [ArmorSettings.actionDelayTicks] rests after every single
  * click; since each click changes the inventory, the pass after the pause picks up what is left.
  *
- * Only real armor is handled: an elytra, carved pumpkin or mob head that's being worn was put on
- * purpose and is never swapped out (nothing worse than losing the elytra mid-flight), and such
- * items are never put on automatically either.
+ * Only real armor is scored: an elytra, carved pumpkin or mob head that's being worn was put on
+ * purpose and is never swapped for armor (nothing worse than losing the elytra mid-flight), and such
+ * items are never put on automatically either. The one exception: a nearly used-up elytra is
+ * swapped for a fresher one of the same kind, only while standing on the ground.
  */
 object AutoArmor : Module("armor") {
 	override val settings: ArmorSettings
@@ -76,7 +79,9 @@ object AutoArmor : Module("armor") {
 		if (!active || !isSurvivalLike(mc) || actionDelay > 0) return
 
 		val changeCounter = player.inventory.timesChanged
-		if (changeCounter == lastInventoryChange) return
+		// Landing changes nothing in the inventory, so a worn-out elytra is checked on its own.
+		val elytraDue = settings.swapWornElytra && isWornOut(player.getItemBySlot(EquipmentSlot.CHEST))
+		if (changeCounter == lastInventoryChange && !(elytraDue && canSwapElytra(player))) return
 		// Not safe right now (other container open, walking, another module mid-action, Baritone
 		// pathing - asked last, being the priciest): leave the change unconsumed so it's picked up the
 		// moment it is safe again.
@@ -84,7 +89,9 @@ object AutoArmor : Module("armor") {
 		lastInventoryChange = changeCounter
 
 		for (slot in ArmorScoring.ARMOR_SLOTS) {
-			if ((cooldown[slot] ?: 0) != 0 || !tryUpgrade(mc, player, slot)) continue
+			if ((cooldown[slot] ?: 0) != 0) continue
+			val started = if (slot == EquipmentSlot.CHEST && elytraDue) tryReplaceElytra(mc, player) else tryUpgrade(mc, player, slot)
+			if (!started) continue
 			runDetour(mc, player)
 			if (actionDelay > 0 || detour != null) return
 		}
@@ -116,7 +123,47 @@ object AutoArmor : Module("armor") {
 				bestIndex = i
 			}
 		}
-		if (bestIndex < 0 || !HotbarLock.tryAcquire(this)) return false
+		if (bestIndex < 0) return false
+		return putOn(mc, player, slot, bestIndex)
+	}
+
+	private fun isWornOut(stack: ItemStack): Boolean =
+		stack.has(DataComponents.GLIDER) && ItemStats.isNearlyBroken(stack, settings.elytraMinDurability)
+
+	private fun canSwapElytra(player: LocalPlayer): Boolean =
+		player.onGround() && !player.isFallFlying && (cooldown[EquipmentSlot.CHEST] ?: 0) == 0
+
+	/** Starts replacing the worn-out elytra with the least used one of the same kind. True if a click was made. */
+	private fun tryReplaceElytra(mc: Minecraft, player: LocalPlayer): Boolean {
+		if (!canSwapElytra(player)) return false
+		val current = player.getItemBySlot(EquipmentSlot.CHEST)
+		if (current.enchantments.keySet().any { it.`is`(Enchantments.BINDING_CURSE) }) return false
+
+		val inventory = player.inventory
+		var bestIndex = -1
+		var bestLeft = settings.elytraMinDurability
+		for (i in 0 until Inventory.INVENTORY_SIZE) {
+			val stack = inventory.getItem(i)
+			if (stack.item !== current.item || stack.enchantments.keySet().any { it.`is`(Enchantments.BINDING_CURSE) }) continue
+			val left = stack.maxDamage - stack.damageValue
+			if (left > bestLeft) {
+				bestLeft = left
+				bestIndex = i
+			}
+		}
+		if (bestIndex < 0) {
+			// Nothing to swap in: look again later instead of on every tick.
+			cooldown[EquipmentSlot.CHEST] = settings.retryCooldownTicks
+			return false
+		}
+		return putOn(mc, player, EquipmentSlot.CHEST, bestIndex)
+	}
+
+	/** Puts the piece at raw inventory index [bestIndex] into [slot]. False if another module holds the hotbar. */
+	private fun putOn(mc: Minecraft, player: LocalPlayer, slot: EquipmentSlot, bestIndex: Int): Boolean {
+		if (!HotbarLock.tryAcquire(this)) return false
+		val current = player.getItemBySlot(slot)
+		val inventory = player.inventory
 
 		when {
 			bestIndex in Slots.HOTBAR -> Slots.swapWithHotbar(mc, player, Slots.armorMenuSlot(slot), bestIndex)
@@ -139,7 +186,9 @@ object AutoArmor : Module("armor") {
 			// Only put it on if the piece really is in the hotbar now - the server may have reverted
 			// step 1, or the player moved things during the pause.
 			val worn = player.getItemBySlot(detour.slot)
-			if (ItemStack.isSameItemSameComponents(inventory.getItem(detour.via), detour.piece) &&
+			// An elytra is only swapped on the ground, also after a click pause.
+			val grounded = !detour.piece.has(DataComponents.GLIDER) || (player.onGround() && !player.isFallFlying)
+			if (grounded && ItemStack.isSameItemSameComponents(inventory.getItem(detour.via), detour.piece) &&
 				worn.enchantments.keySet().none { it.`is`(Enchantments.BINDING_CURSE) }
 			) {
 				Slots.swapWithHotbar(mc, player, Slots.armorMenuSlot(detour.slot), detour.via)

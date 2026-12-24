@@ -4,9 +4,11 @@ import com.examplemrerro4o4s.auto.suite.client.core.AttributeAccumulator
 import com.examplemrerro4o4s.auto.suite.client.core.ItemStats
 import com.examplemrerro4o4s.auto.suite.client.core.Slots
 import net.minecraft.tags.ItemTags
+import net.minecraft.tags.TagKey
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ShearsItem
 import net.minecraft.world.item.enchantment.EnchantmentHelper
@@ -71,13 +73,29 @@ object ToolSelector {
 	 * Best sword for an attack: highest effective attack damage (base damage plus its own
 	 * enchantments, e.g. Sharpness). Uses the `#minecraft:swords` tag, so modded swords count too.
 	 */
-	fun bestWeaponSlot(player: Player, nearlyBroken: Int): Int? {
+	fun bestWeaponSlot(player: Player, nearlyBroken: Int): Int? =
+		bestHitterSlot(player, ItemTags.SWORDS, nearlyBroken)
+
+	/**
+	 * Best axe (`#minecraft:axes`) to hit with when there is no sword - null if the player already holds
+	 * another kind of weapon (mace, trident, spear), which an axe should not replace.
+	 */
+	fun bestFallbackAxeSlot(player: Player, nearlyBroken: Int): Int? {
+		val held = player.inventory.getItem(player.inventory.selectedSlot).typeHolder()
+		if (held.`is`(ItemTags.MACE_ENCHANTABLE) || held.`is`(ItemTags.TRIDENT_ENCHANTABLE) || held.`is`(ItemTags.SPEARS)) return null
+		return bestHitterSlot(player, ItemTags.AXES, nearlyBroken)
+	}
+
+	fun isUsableAxe(stack: ItemStack, nearlyBroken: Int): Boolean =
+		!stack.isEmpty && stack.typeHolder().`is`(ItemTags.AXES) && !ItemStats.isNearlyBroken(stack, nearlyBroken)
+
+	private fun bestHitterSlot(player: Player, tag: TagKey<Item>, nearlyBroken: Int): Int? {
 		val inventory = player.inventory
 		var bestSlot: Int? = null
 		var bestDamage = -1.0
 		for (slot in Slots.HOTBAR) {
 			val stack = inventory.getItem(slot)
-			if (stack.isEmpty || !stack.typeHolder().`is`(ItemTags.SWORDS) || ItemStats.isNearlyBroken(stack, nearlyBroken)) continue
+			if (stack.isEmpty || !stack.typeHolder().`is`(tag) || ItemStats.isNearlyBroken(stack, nearlyBroken)) continue
 			val damage = effectiveAttackDamage(stack, player)
 			if (damage > bestDamage) {
 				bestSlot = slot

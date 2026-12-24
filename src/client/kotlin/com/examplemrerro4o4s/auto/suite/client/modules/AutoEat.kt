@@ -15,14 +15,17 @@ import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import net.minecraft.world.phys.EntityHitResult
 
 /**
  * Eats the best available food once hunger drops low enough, from the hotbar or - swapped in
  * temporarily - from the main inventory. Food is judged purely by its vanilla FOOD/CONSUMABLE
  * components (nutrition first, saturation as tiebreaker), so modded food works automatically.
+ * Optionally also eats a golden apple in an emergency (see [EatSettings.emergencyGoldenApple]).
  *
  * While idle this costs a couple of comparisons per tick: the inventory is only searched for food
  * again after it changed (see [InventoryWatch]), not on every tick the hunger bar isn't full.
@@ -90,7 +93,10 @@ object AutoEat : Module("eat") {
 	}
 
 	private fun tryStart(mc: Minecraft, player: LocalPlayer) {
+		// Dead (death screen) counts too: health 0 would look like the worst emergency.
+		if (!player.isAlive) return
 		if (!isSurvivalLike(mc) || player.isUsingItem) return // never interrupt manual eating/blocking/bow drawing
+		if (tryGoldenApple(mc, player)) return
 		// Aiming at an entity: fighting/interacting wins, don't put food in hand right now.
 		if (mc.hitResult is EntityHitResult) return
 		if (HotbarLock.isHeldByOther(this) || !Slots.ownMenuActive(player)) return
@@ -109,14 +115,38 @@ object AutoEat : Module("eat") {
 			val nutrition = inventory.getItem(foodIndex).get(DataComponents.FOOD)?.nutrition() ?: return
 			if (missing < nutrition) return
 		}
-		val fromStorage = foodIndex in Slots.STORAGE
-		// Fetching food from the inventory is a click; eating straight from the hotbar never waits.
-		// Baritone is asked last, being the priciest (reflection).
-		if (fromStorage && (!Stillness.clicksAllowed() || Baritone.isPathing())) return
+		startEating(mc, player, foodIndex)
+	}
 
-		val gameMode = mc.gameMode ?: return
+	/**
+	 * A golden apple when health is critical: it ignores the hunger bar, the blacklist and whatever is
+	 * in the crosshair, since this is about surviving the fight. True if it was started.
+	 */
+	private fun tryGoldenApple(mc: Minecraft, player: LocalPlayer): Boolean {
+		if (!settings.emergencyGoldenApple || player.health > settings.emergencyHealth) return false
+		// Still healing from the last one.
+		if (player.hasEffect(MobEffects.REGENERATION) || !Slots.ownMenuActive(player)) return false
+		val inventory = player.inventory
+		val index = (Slots.HOTBAR + Slots.STORAGE).firstOrNull { inventory.getItem(it).item === Items.GOLDEN_APPLE } ?: return false
+		// Checked before the fight is interrupted: otherwise an apple that can't be fetched yet would
+		// swap the sword away and back on every tick.
+		if (!canFetch(index)) return false
+		AutoTool.yieldHotbar(mc, player)
+		if (HotbarLock.isHeldByOther(this) || !startEating(mc, player, index)) return false
+		// Waited out after the meal, so a late regeneration effect can't cost a second apple.
+		retryCooldown = settings.interruptedRetryTicks
+		return true
+	}
+
+	/** Selects the food at raw inventory index [foodIndex], fetching it first if needed, and starts eating. */
+	private fun startEating(mc: Minecraft, player: LocalPlayer, foodIndex: Int): Boolean {
+		val inventory = player.inventory
+		val fromStorage = foodIndex in Slots.STORAGE
+		if (!canFetch(foodIndex)) return false
+
+		val gameMode = mc.gameMode ?: return false
 		// Held for the whole cycle (released in finishCycle), since eating spans many ticks.
-		if (!HotbarLock.tryAcquire(this)) return
+		if (!HotbarLock.tryAcquire(this)) return false
 
 		val originalSlot = inventory.selectedSlot
 		var hotbarSlot = foodIndex
@@ -143,7 +173,13 @@ object AutoEat : Module("eat") {
 		maxWaitTicks = consumeTicks + 20
 		ticksWaited = 0
 		state = State.EATING
+		return true
 	}
+
+	// Fetching food from the inventory is a click; eating straight from the hotbar never waits.
+	// Baritone is asked last, being the priciest (reflection).
+	private fun canFetch(foodIndex: Int): Boolean =
+		foodIndex !in Slots.STORAGE || (Stillness.clicksAllowed() && !Baritone.isPathing())
 
 	private fun monitor(mc: Minecraft, player: LocalPlayer) {
 		ticksWaited++

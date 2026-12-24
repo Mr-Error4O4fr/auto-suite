@@ -2,6 +2,7 @@ package com.examplemrerro4o4s.auto.suite.client
 
 import com.examplemrerro4o4s.auto.suite.client.AutoSuite.MOD_ID
 import com.examplemrerro4o4s.auto.suite.client.config.ConfigManager
+import com.examplemrerro4o4s.auto.suite.client.config.SettingsScreen
 import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
@@ -19,6 +20,7 @@ import net.minecraft.network.chat.Component
  *
  * - `/autosuite` - show what's on and off
  * - `/autosuite reload` - re-read the config file after editing it
+ * - `/autosuite config` - open the [SettingsScreen], same as its keybind
  * - `/autosuite <switch>` - flip one switch, same as its keybind: `all`, `still`, or a module id
  */
 object Controls {
@@ -27,6 +29,10 @@ object Controls {
 
 	private val switches = mutableListOf<Switch>()
 	private val keys = mutableListOf<Pair<KeyMapping, Switch>>()
+	private lateinit var settingsKey: KeyMapping
+
+	// Set by the command: the chat closes itself after it, which would close a screen opened right away.
+	private var settingsRequested = false
 
 	fun register() {
 		switches += Switch("all", Component.translatable("module.$MOD_ID.suite"), { ConfigManager.config.enabled }, { ConfigManager.config.enabled = it })
@@ -40,12 +46,20 @@ object Controls {
 			val key = KeyMapping("key.$MOD_ID.toggle_${switch.id}", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.value, category)
 			keys += KeyMappingHelper.registerKeyMapping(key) to switch
 		}
+		settingsKey = KeyMappingHelper.registerKeyMapping(
+			KeyMapping("key.$MOD_ID.open_settings", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.value, category),
+		)
 
 		ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ -> dispatcher.register(command()) }
 	}
 
 	/** Called once per client tick by [AutoSuite]. */
 	fun tick() {
+		while (settingsKey.consumeClick()) settingsRequested = true
+		if (settingsRequested) {
+			settingsRequested = false
+			Minecraft.getInstance().gui.setScreen(SettingsScreen())
+		}
 		for ((key, switch) in keys) {
 			while (key.consumeClick()) {
 				val message = flip(switch)
@@ -86,6 +100,10 @@ object Controls {
 			} else {
 				it.source.sendError(Component.translatable("message.$MOD_ID.reload_failed"))
 			}
+			Command.SINGLE_SUCCESS
+		})
+		root.then(literal("config").executes {
+			settingsRequested = true
 			Command.SINGLE_SUCCESS
 		})
 		for (switch in switches) {
